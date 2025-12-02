@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Weather App</title>
+    <!-- Basic meta + stylesheet link -->
+</head>
+<body>
+    <!-- Main card container -->
+    <div class="card">
+        <!-- Search input and button -->
+        <div class="search">
+            <input type="text" placeholder="Search for a city..." spellcheck="false">
+            <button><img src="weather-app-img/images/search.png" alt="search"></button>
+        </div>
+
+        <!-- Weather display area -->
+        <div class="weather">
+            <!-- Icon shown for current condition -->
+            <img src="weather-app-img/images/rain.png" alt="" class="weather-icon">
+            <!-- Temperature and city fields updated by JS -->
+            <h1 class="temp">...</h1>
+            <h2 class="city">...</h2>
+
+            <!-- Humidity and wind details -->
+            <div class="details">
+                <div class="col">
+                    <img src="weather-app-img/images/humidity.png" >
+                    <div>
+                        <p class="humidity">...</p>
+                        <p>Humidity</p>
+                    </div>
+                </div>
+
+                <div class="col">
+                    <img src="weather-app-img/images/wind.png" >
+                    <div>
+                        <p class="wind">...</p>
+                        <p>Wind Speed</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <br><br><br>
+
+        <!-- Footer with dynamic year -->
+        <footer aria-label="Site footer">
+            <div class="footer-content" style="text-align:center; padding:12px 0;">
+                <p class="mb-0">© <span id="year"></span> Folorunsho(foloflow)</p>
+                <p class="mb-0">Data provided by <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a></p>
+            </div>
+        </footer>
+    </div>
+    
+<script>
+    // API key for WeatherAPI (replace if needed)
+    const apiKey = "e5644e5fbdf444f796f142217252911"; 
+
+    // Base URL used for fetching current weather (q will be appended)
+    const apiUrl = `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=`;
+
+    // DOM references for search UI
+    const searchBox = document.querySelector(".search input");
+    const searchBtn = document.querySelector(".search button");
+
+    /**
+     * Fetch current weather for a city and update UI.
+     * @param {string} city - City name or query (e.g. "London" or "51.5,-0.1")
+     */
+    async function checkWeather(city) {
+        if (!city) return; // ignore empty searches
+
+        try {
+            // encode user input to safely include in URL
+            const res = await fetch(apiUrl + encodeURIComponent(city));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`); // basic network error handling
+
+            const data = await res.json();
+
+            // WeatherAPI response structure:
+            // { location: {...}, current: {...} }
+            // Update visible fields with returned data:
+            document.querySelector(".city").textContent = `${data.location.name}, ${data.location.country}`;
+            document.querySelector(".temp").textContent = Math.round(data.current.temp_c) + "°C";
+            document.querySelector(".humidity").textContent = data.current.humidity + "%";
+            document.querySelector(".wind").textContent = data.current.wind_kph + " km/h";
+
+            // WeatherAPI returns an icon that sometimes starts with "//" — normalize it
+            let icon = data.current.condition.icon || "";
+            if (icon.startsWith("//")) icon = "https:" + icon;
+            document.querySelector(".weather-icon").src = icon;
+            document.querySelector(".weather-icon").alt = data.current.condition.text || "";
+
+        } catch (err) {
+            // Log error for debugging and show a brief alert to the user
+            console.error("Weather fetch error:", err);
+            alert("Could not fetch weather. Check city name or your API key.");
+        }
+    }
+
+    // Wire up UI events:
+    // - click on search button
+    // - press Enter inside the input
+    searchBtn.addEventListener("click", () => checkWeather(searchBox.value));
+    searchBox.addEventListener("keyup", (e) => { if (e.key === "Enter") checkWeather(searchBox.value); });
+
+    // Populate footer year dynamically
+    const yearEl = document.getElementById("year");
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
